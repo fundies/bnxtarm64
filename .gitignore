@@ -1,0 +1,23 @@
+# Build outputs & WDK/NuGet caches
+build/
+obj/
+dist/
+out/
+packages/
+*.sys
+*.cat
+*.pdb
+*.cer
+*.pfx
+*.msi
+*.iso
+*.zip
+*.log
+*.tlog
+*.lastbuildstate
+.vs/
+*.user
+*.suo
+
+__pycache__/
+*.pyc

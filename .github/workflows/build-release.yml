@@ -1,0 +1,245 @@
+name: Build, Verify & Release bnxtarm64 (.msi + .iso)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create/update a GitHub Release with .msi, .iso, and .zip assets'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag (e.g. v0.4.1) when create_release is true'
+        type: string
+        default: ''
+      build_iso:
+        description: 'Build VirtualMedia-compatible .iso image'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  DRIVER_NAME: 'bnxtarm64'
+  DRIVER_VERSION: '0.4.1.0'
+
+jobs:
+  build-and-package:
+    name: bnxtarm64 ARM64 Universal Driver (WDK + InfVerif + ApiValidator + MSI + ISO)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Static compliance & license check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path 'LICENSE')) { throw 'Missing LICENSE' }
+          if (-not (Test-Path 'THIRD_PARTY_NOTICES.md')) { throw 'Missing THIRD_PARTY_NOTICES.md' }
+          $pfx = Get-ChildItem -Recurse -Include '*.pfx','*.p12','*.key' -ErrorAction SilentlyContinue
+          if ($pfx) { throw "Refusing to build with private key files in repo: $($pfx.FullName -join ', ')" }
+          Get-ChildItem -Path 'src' -File | Where-Object { $_.Extension -in @('.h', '.c', '.cpp') } | ForEach-Object {
+            $head = (Get-Content $_.FullName -TotalCount 5) -join "`n"
+            if ($head -notmatch 'SPDX-License-Identifier:') {
+              throw "Missing SPDX header in $($_.FullName)"
+            }
+          }
+          Write-Host 'Static license & hygiene checks passed.'
+
+      - name: Ensure MSVC ARM64 cross-compiler is installed
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -property installationPath
+          Write-Host "Visual Studio path: $vsPath"
+          $arm64Cl = Get-ChildItem "$vsPath\VC\Tools\MSVC\*\bin\Hostx64\arm64\cl.exe" -ErrorAction SilentlyContinue
+          if (-not $arm64Cl) {
+            Write-Host "Installing Microsoft.VisualStudio.Component.VC.Tools.ARM64..."
+            $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+            $p = Start-Process -FilePath $installer -ArgumentList @(
+              'modify', '--installPath', "`"$vsPath`"",
+              '--add', 'Microsoft.VisualStudio.Component.VC.Tools.ARM64',
+              '--quiet', '--norestart', '--nocache'
+            ) -Wait -PassThru
+            if ($p.ExitCode -notin @(0, 3010)) {
+              throw "vs_installer failed with exit code $($p.ExitCode)"
+            }
+          } else {
+            Write-Host "MSVC ARM64 cross-compiler already present: $($arm64Cl[0].FullName)"
+          }
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Cache WDK & SDK NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: packages
+          key: wdk-arm64-26100-${{ hashFiles('packages.config') }}
+
+      - name: Restore official Microsoft WDK & SDK NuGet packages
+        run: nuget restore packages.config -PackagesDirectory packages
+
+      - name: Build bnxtarm64 (Release|ARM64)
+        run: msbuild src\bnxtarm64.vcxproj /p:Configuration=Release /p:Platform=ARM64 /t:Rebuild /m /v:m
+
+      - name: Microsoft Driver Compliance Gate (InfVerif /v /u, /v /w + ApiValidator)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wdkArm64 = (Get-ChildItem 'packages\Microsoft.Windows.WDK.ARM64.*' -Directory | Select-Object -First 1).FullName
+          $infverif = Get-ChildItem 'packages' -Recurse -Filter 'infverif.exe' | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1 -ExpandProperty FullName
+          $apival   = Get-ChildItem $wdkArm64 -Recurse -Filter 'apivalidator.exe' | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1 -ExpandProperty FullName
+          $ddiXml   = Get-ChildItem $wdkArm64 -Recurse -Filter 'UniversalDDIs.xml' | Where-Object { $_.FullName -match '\\arm64\\' } | Select-Object -First 1 -ExpandProperty FullName
+
+          if (-not $infverif) { throw "x64 infverif.exe not found under packages\" }
+          if (-not $apival)   { throw "x64 apivalidator.exe not found under $wdkArm64" }
+          if (-not $ddiXml)   { throw "arm64 UniversalDDIs.xml not found under $wdkArm64" }
+
+          $env:PATH = "$(Split-Path $apival);$env:PATH"
+          $pkg = 'src\build\ARM64\Release\bnxtarm64'
+          $inf = Join-Path $pkg 'bnxtarm64.inf'
+
+          Write-Host '=== InfVerif /v /u (bnxtarm64) ==='
+          & $infverif /v /u $inf
+          if ($LASTEXITCODE -ne 0) { throw 'InfVerif /u failed' }
+
+          Write-Host '=== InfVerif /v /w (bnxtarm64) ==='
+          & $infverif /v /w $inf
+          if ($LASTEXITCODE -ne 0) { throw 'InfVerif /w failed' }
+
+          Write-Host '=== ApiValidator -StrictCompliance:true (bnxtarm64) ==='
+          & $apival "-DriverPackagePath:$pkg" "-SupportedApiXmlFiles:$ddiXml" "-StrictCompliance:true"
+          if ($LASTEXITCODE -ne 0) { throw 'ApiValidator failed' }
+
+          Write-Host 'All Microsoft Universal Driver compliance gates PASSED.'
+
+      - name: Sign driver package (Authenticode secret or ephemeral CI test cert)
+        shell: pwsh
+        env:
+          SIGN_PFX_B64: ${{ secrets.SIGN_PFX_B64 }}
+          SIGN_PFX_PASS: ${{ secrets.SIGN_PFX_PASS }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path 'out\certs' -Force | Out-Null
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) {
+            $signtool = Get-ChildItem 'packages' -Recurse -Filter 'signtool.exe' | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $signtool) { throw 'signtool.exe not found' }
+
+          $files = @(
+            'src\build\ARM64\Release\bnxtarm64\bnxtarm64.sys',
+            'src\build\ARM64\Release\bnxtarm64\bnxtarm64.cat'
+          )
+
+          if ($env:SIGN_PFX_B64 -and $env:SIGN_PFX_PASS) {
+            Write-Host 'Signing bnxtarm64 with configured Authenticode certificate...'
+            [IO.File]::WriteAllBytes('out\sign.pfx', [Convert]::FromBase64String($env:SIGN_PFX_B64))
+            & $signtool sign /fd sha256 /f out\sign.pfx /p $env:SIGN_PFX_PASS /tr http://timestamp.digicert.com /td sha256 @files
+            if ($LASTEXITCODE -ne 0) { throw 'signtool failed with configured PFX' }
+            "SIGNING_MODE=authenticode" >> $env:GITHUB_ENV
+          } else {
+            Write-Host 'No SIGN_PFX_B64 secret set; generating ephemeral CI test-signing certificate...'
+            $cert = New-SelfSignedCertificate `
+              -Type CodeSigningCert `
+              -Subject 'CN=bnxtarm64 Community CI Test Signing' `
+              -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
+              -CertStoreLocation 'Cert:\CurrentUser\My' `
+              -NotAfter (Get-Date).AddYears(5)
+            Export-Certificate -Cert $cert -FilePath 'out\certs\test-signing.cer' | Out-Null
+            & $signtool sign /v /s My /sha1 $cert.Thumbprint /fd sha256 @files
+            if ($LASTEXITCODE -ne 0) { throw 'signtool failed with CI test cert' }
+            "SIGNING_MODE=test-signed" >> $env:GITHUB_ENV
+            "TEST_CERT_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+          }
+
+      - name: Build ARM64 MSI installer (WiX v5)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool install --global wix --version 5.0.2
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          New-Item -ItemType Directory -Path 'out\release' -Force | Out-Null
+
+          & .\installer\wix\build-msi.ps1 `
+            -PkgDir  (Resolve-Path 'src\build\ARM64\Release\bnxtarm64').Path `
+            -OutDir  (Resolve-Path 'out\release').Path `
+            -Version $env:DRIVER_VERSION
+
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if ($signtool) {
+            $msi = (Get-ChildItem 'out\release\*.msi' | Select-Object -First 1).FullName
+            if ($env:SIGNING_MODE -eq 'authenticode' -and (Test-Path 'out\sign.pfx')) {
+              & $signtool sign /fd sha256 /f out\sign.pfx /p $env:SIGN_PFX_PASS /tr http://timestamp.digicert.com /td sha256 $msi
+              Remove-Item 'out\sign.pfx' -Force -ErrorAction SilentlyContinue
+            } elseif ($env:TEST_CERT_THUMBPRINT) {
+              & $signtool sign /v /s My /sha1 $env:TEST_CERT_THUMBPRINT /fd sha256 $msi
+            }
+          }
+
+      - name: Package raw driver ZIP and VirtualMedia-compatible ISO
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_iso }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = 'out\iso_stage'
+          New-Item -ItemType Directory -Path "$stage\driver", "$stage\msi", "$stage\certs" -Force | Out-Null
+
+          Copy-Item 'src\build\ARM64\Release\bnxtarm64\*' "$stage\driver\" -Force
+          Copy-Item 'out\release\*.msi' "$stage\msi\" -Force
+          Copy-Item 'installer\iso\install.ps1', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md' "$stage\" -Force
+          if (Test-Path 'out\certs\test-signing.cer') {
+            Copy-Item 'out\certs\test-signing.cer' "$stage\certs\" -Force
+          }
+
+          $zipStage = 'out\zip_stage'
+          New-Item -ItemType Directory -Path $zipStage -Force | Out-Null
+          Copy-Item "$stage\driver\*" $zipStage -Force
+          Copy-Item 'LICENSE', 'THIRD_PARTY_NOTICES.md' $zipStage -Force
+          if (Test-Path 'out\certs\test-signing.cer') {
+            New-Item -ItemType Directory -Path "$zipStage\certs" -Force | Out-Null
+            Copy-Item 'out\certs\test-signing.cer' "$zipStage\certs\" -Force
+          }
+          Compress-Archive -Path "$zipStage\*" `
+            -DestinationPath "out\release\bnxtarm64-$($env:DRIVER_VERSION)-arm64.zip" -Force
+
+          python -m pip install --quiet pycdlib
+          python installer\iso\build-iso.py `
+            --stage $stage `
+            --output "out\release\bnxtarm64-$($env:DRIVER_VERSION)-arm64.iso" `
+            --volid 'BNXTARM64' `
+            --min-mb 4
+
+          $sums = Get-ChildItem 'out\release' -File | Sort-Object Name | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$h  $($_.Name)"
+          }
+          $sums | Set-Content -Path 'out\release\SHA256SUMS.txt' -Encoding ascii
+          Get-Content 'out\release\SHA256SUMS.txt'
+
+      - name: Upload CI build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bnxtarm64-arm64
+          path: out/release/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          name: bnxtarm64 (${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }})
+          generate_release_notes: true
+          files: out/release/*

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-License-Identifier: BSD-2-Clause
+  Copyright (c) 2026 Greg Williamson
+  WiX v5 ARM64 MSI installer for bnxtarm64 (Broadcom NetXtreme-E NetAdapterCx driver).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="$(var.ProductName)"
+    Manufacturer="Greg Williamson (ARM64 Community Drivers)"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="$(var.UpgradeCode)"
+    InstallerVersion="500"
+    Compressed="yes"
+    Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="ROOTFOLDER" Name="ARM64NetDrivers">
+        <Directory Id="INSTALLFOLDER" Name="$(var.DriverName)" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="DriverPackageFiles" Directory="INSTALLFOLDER">
+      <Component Id="DriverSys" Guid="*">
+        <File Id="DriverSysFile" Source="$(var.SourceDir)\$(var.DriverName).sys" KeyPath="yes" />
+      </Component>
+      <Component Id="DriverInf" Guid="*">
+        <File Id="DriverInfFile" Source="$(var.SourceDir)\$(var.DriverName).inf" KeyPath="yes" />
+      </Component>
+      <Component Id="DriverCat" Guid="*">
+        <File Id="DriverCatFile" Source="$(var.SourceDir)\$(var.DriverName).cat" KeyPath="yes" />
+      </Component>
+      <Component Id="InstallHelper" Guid="*">
+        <File Id="InstallHelperFile" Source="$(var.HelperScript)" KeyPath="yes" />
+      </Component>
+      <Component Id="LicenseFileComp" Guid="*">
+        <File Id="LicenseFile" Source="$(var.LicensePath)" KeyPath="yes" />
+      </Component>
+      <Component Id="NoticesFileComp" Guid="*">
+        <File Id="NoticesFile" Source="$(var.NoticesPath)" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="MainFeature" Title="$(var.ProductName)" Level="1">
+      <ComponentGroupRef Id="DriverPackageFiles" />
+    </Feature>
+
+    <SetProperty Id="InstallDriverAction"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]install-driver.ps1&quot; -Action Install -DriverName &quot;$(var.DriverName)&quot; -InfPath &quot;[INSTALLFOLDER]$(var.DriverName).inf&quot;"
+                 Before="InstallDriverAction"
+                 Sequence="execute" />
+
+    <CustomAction Id="InstallDriverAction"
+                  BinaryRef="Wix4UtilCA_ARM64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <SetProperty Id="UninstallDriverAction"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]install-driver.ps1&quot; -Action Uninstall -DriverName &quot;$(var.DriverName)&quot;"
+                 Before="UninstallDriverAction"
+                 Sequence="execute" />
+
+    <CustomAction Id="UninstallDriverAction"
+                  BinaryRef="Wix4UtilCA_ARM64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="InstallDriverAction" After="InstallFiles" Condition="NOT Installed" />
+      <Custom Action="UninstallDriverAction" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

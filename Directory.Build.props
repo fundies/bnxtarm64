@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    Automatically import official Microsoft WDK/SDK NuGet packages when restored
+    into $(MSBuildThisFileDirectory)packages\ (used by GitHub Actions CI).
+    When building locally inside an EWDK or full WDK environment where packages\
+    is absent, these conditional imports are no-ops.
+  -->
+  <PropertyGroup>
+    <NuGetPackagesRoot>$(MSBuildThisFileDirectory)packages</NuGetPackagesRoot>
+  </PropertyGroup>
+
+  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.props"
+          Condition="Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.props')" />
+  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.arm64.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.arm64.props"
+          Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.arm64.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.arm64.props')" />
+  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.26100.6584\build\native\Microsoft.Windows.WDK.arm64.props"
+          Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.26100.6584\build\native\Microsoft.Windows.WDK.arm64.props')" />
+</Project>

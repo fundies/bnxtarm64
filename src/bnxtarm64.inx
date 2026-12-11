@@ -1,0 +1,214 @@
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Net
+ClassGuid   = {4d36e972-e325-11ce-bfc1-08002be10318}
+Provider    = %ProviderName%
+CatalogFile = bnxtarm64.cat
+PnpLockdown = 1
+
+[Manufacturer]
+%StdMfg%=Standard,NT$ARCH$.10.0...22000
+
+[Standard.NT$ARCH$.10.0...22000]
+%BCM57414.SM%=BNXTARM64.ndi,    PCI\VEN_14E4&DEV_16D7&SUBSYS_16D715D9
+%BCM57414.GEN%=BNXTARM64.ndi,   PCI\VEN_14E4&DEV_16D7
+%BCM57412.GEN%=BNXTARM64.ndi,   PCI\VEN_14E4&DEV_16D6
+%BCM57416.GEN%=BNXTARM64.ndi,   PCI\VEN_14E4&DEV_16D8
+
+[BNXTARM64.ndi.NT]
+FeatureScore            = 0xFE
+CopyFiles               = BNXTARM64.CopyFiles
+Characteristics         = 0x84  ; NCF_HAS_UI | NCF_PHYSICAL
+BusType                 = 5     ; PCIBus
+*IfType                 = 6     ; IF_TYPE_ETHERNET_CSMACD
+*MediaType              = 0     ; NdisMedium802_3
+*PhysicalMediaType      = 14    ; NdisPhysicalMedium802_3
+*IfConnectorPresent     = 1
+*ConnectionType         = 1     ; NET_IF_CONNECTION_DEDICATED
+*DirectionType          = 0     ; NET_IF_DIRECTION_SENDRECEIVE
+*AccessType             = 2     ; NET_IF_ACCESS_BROADCAST
+*HardwareLoopback       = 0
+AddReg                  = ndi.reg
+AddReg                  = NetworkAddress.kw
+AddReg                  = OffloadChecksum.kw
+AddReg                  = LSO.kw
+AddReg                  = Rsc.kw
+AddReg                  = ReceiveSideScaling.kw
+
+[BNXTARM64.ndi.NT.HW]
+Include                 = pci.inf
+Needs                   = PciIoSpaceNotRequired.HW
+AddReg                  = MSIInterrupt.kw
+
+[ndi.reg]
+HKR, Ndi\Interfaces,    UpperRange, 0, "ndis5"
+HKR, Ndi\Interfaces,    LowerRange, 0, "ethernet"
+HKR, Ndi,               Service,    0, %ServiceName%
+
+[BNXTARM64.ndi.NT.Wdf]
+KmdfService = %ServiceName%, wdf
+
+[wdf]
+KmdfLibraryVersion      = $KMDFVERSION$
+
+[BNXTARM64.ndi.NT.Services]
+AddService = %ServiceName%, 2, BNXTARM64.Service, Service.EventLog
+
+[BNXTARM64.Service]
+DisplayName             = %Service.DisplayName%
+ServiceType             = 1 ; SERVICE_KERNEL_DRIVER
+StartType               = 3 ; SERVICE_DEMAND_START
+ErrorControl            = 1 ; SERVICE_ERROR_NORMAL
+ServiceBinary           = %13%\bnxtarm64.sys
+LoadOrderGroup          = NDIS
+
+[BNXTARM64.CopyFiles]
+bnxtarm64.sys
+
+[Service.EventLog]
+AddReg                  = Service.AddEventLog.reg
+
+[Service.AddEventLog.reg]
+HKR,, EventMessageFile, 0x00020000, "%%SystemRoot%%\System32\netevent.dll"
+HKR,, TypesSupported,   0x00010001, 7
+
+[DestinationDirs]
+BNXTARM64.CopyFiles     = 13
+
+[SourceDisksNames]
+1 = %DiskDescription%
+
+[SourceDisksFiles]
+bnxtarm64.sys           = 1
+
+[NetworkAddress.kw]
+HKR,Ndi\params\NetworkAddress, ParamDesc, 0, %NetworkAddress%
+HKR,Ndi\params\NetworkAddress, type,      0, "edit"
+HKR,Ndi\params\NetworkAddress, default,   0, ""
+HKR,Ndi\params\NetworkAddress, LimitText, 0, "12"
+HKR,Ndi\params\NetworkAddress, UpperCase, 0, "1"
+HKR,Ndi\params\NetworkAddress, Optional,  0, "1"
+
+[OffloadChecksum.kw]
+HKR,Ndi\params\*IPChecksumOffloadIPv4,          ParamDesc,      0, %IPChksumOffv4%
+HKR,Ndi\params\*IPChecksumOffloadIPv4,          default,        0, "3"
+HKR,Ndi\params\*IPChecksumOffloadIPv4,          type,           0, "enum"
+HKR,Ndi\params\*IPChecksumOffloadIPv4\enum,     "0",            0, %Disabled%
+HKR,Ndi\params\*IPChecksumOffloadIPv4\enum,     "1",            0, %TxEnabled%
+HKR,Ndi\params\*IPChecksumOffloadIPv4\enum,     "2",            0, %RxEnabled%
+HKR,Ndi\params\*IPChecksumOffloadIPv4\enum,     "3",            0, %RxTxEnabled%
+
+HKR,Ndi\params\*TCPChecksumOffloadIPv4,         ParamDesc,      0, %TCPChksumOffv4%
+HKR,Ndi\params\*TCPChecksumOffloadIPv4,         default,        0, "3"
+HKR,Ndi\params\*TCPChecksumOffloadIPv4,         type,           0, "enum"
+HKR,Ndi\params\*TCPChecksumOffloadIPv4\enum,    "0",            0, %Disabled%
+HKR,Ndi\params\*TCPChecksumOffloadIPv4\enum,    "1",            0, %TxEnabled%
+HKR,Ndi\params\*TCPChecksumOffloadIPv4\enum,    "2",            0, %RxEnabled%
+HKR,Ndi\params\*TCPChecksumOffloadIPv4\enum,    "3",            0, %RxTxEnabled%
+
+HKR,Ndi\params\*UDPChecksumOffloadIPv4,         ParamDesc,      0, %UDPChksumOffv4%
+HKR,Ndi\params\*UDPChecksumOffloadIPv4,         default,        0, "3"
+HKR,Ndi\params\*UDPChecksumOffloadIPv4,         type,           0, "enum"
+HKR,Ndi\params\*UDPChecksumOffloadIPv4\enum,    "0",            0, %Disabled%
+HKR,Ndi\params\*UDPChecksumOffloadIPv4\enum,    "1",            0, %TxEnabled%
+HKR,Ndi\params\*UDPChecksumOffloadIPv4\enum,    "2",            0, %RxEnabled%
+HKR,Ndi\params\*UDPChecksumOffloadIPv4\enum,    "3",            0, %RxTxEnabled%
+
+HKR,Ndi\params\*TCPChecksumOffloadIPv6,         ParamDesc,      0, %TCPChksumOffv6%
+HKR,Ndi\params\*TCPChecksumOffloadIPv6,         default,        0, "3"
+HKR,Ndi\params\*TCPChecksumOffloadIPv6,         type,           0, "enum"
+HKR,Ndi\params\*TCPChecksumOffloadIPv6\enum,    "0",            0, %Disabled%
+HKR,Ndi\params\*TCPChecksumOffloadIPv6\enum,    "1",            0, %TxEnabled%
+HKR,Ndi\params\*TCPChecksumOffloadIPv6\enum,    "2",            0, %RxEnabled%
+HKR,Ndi\params\*TCPChecksumOffloadIPv6\enum,    "3",            0, %RxTxEnabled%
+
+HKR,Ndi\params\*UDPChecksumOffloadIPv6,         ParamDesc,      0, %UDPChksumOffv6%
+HKR,Ndi\params\*UDPChecksumOffloadIPv6,         default,        0, "3"
+HKR,Ndi\params\*UDPChecksumOffloadIPv6,         type,           0, "enum"
+HKR,Ndi\params\*UDPChecksumOffloadIPv6\enum,    "0",            0, %Disabled%
+HKR,Ndi\params\*UDPChecksumOffloadIPv6\enum,    "1",            0, %TxEnabled%
+HKR,Ndi\params\*UDPChecksumOffloadIPv6\enum,    "2",            0, %RxEnabled%
+HKR,Ndi\params\*UDPChecksumOffloadIPv6\enum,    "3",            0, %RxTxEnabled%
+
+[LSO.kw]
+HKR,Ndi\Params\*LsoV2Ipv4,                      ParamDesc,      0, %LSOv2Ipv4%
+HKR,Ndi\Params\*LsoV2Ipv4,                      Type,           0, "enum"
+HKR,Ndi\Params\*LsoV2Ipv4,                      Default,        0, "1"
+HKR,Ndi\Params\*LsoV2Ipv4\enum,                 "0",            0, %Disabled%
+HKR,Ndi\Params\*LsoV2Ipv4\enum,                 "1",            0, %Enabled%
+
+HKR,Ndi\Params\*LsoV2Ipv6,                      ParamDesc,      0, %LSOv2Ipv6%
+HKR,Ndi\Params\*LsoV2Ipv6,                      Type,           0, "enum"
+HKR,Ndi\Params\*LsoV2Ipv6,                      Default,        0, "1"
+HKR,Ndi\Params\*LsoV2Ipv6\enum,                 "0",            0, %Disabled%
+HKR,Ndi\Params\*LsoV2Ipv6\enum,                 "1",            0, %Enabled%
+
+[Rsc.kw]
+HKR,Ndi\Params\*RscIPv4,                        ParamDesc,      0, %RscIPv4%
+HKR,Ndi\Params\*RscIPv4,                        Type,           0, "enum"
+HKR,Ndi\Params\*RscIPv4,                        Default,        0, "1"
+HKR,Ndi\Params\*RscIPv4\enum,                   "0",            0, %Disabled%
+HKR,Ndi\Params\*RscIPv4\enum,                   "1",            0, %Enabled%
+
+HKR,Ndi\Params\*RscIPv6,                        ParamDesc,      0, %RscIPv6%
+HKR,Ndi\Params\*RscIPv6,                        Type,           0, "enum"
+HKR,Ndi\Params\*RscIPv6,                        Default,        0, "1"
+HKR,Ndi\Params\*RscIPv6\enum,                   "0",            0, %Disabled%
+HKR,Ndi\Params\*RscIPv6\enum,                   "1",            0, %Enabled%
+
+[ReceiveSideScaling.kw]
+HKR,Ndi\Params\*RSS,                            ParamDesc,      0, %ReceiveSideScaling%
+HKR,Ndi\Params\*RSS,                            default,        0, "1"
+HKR,Ndi\Params\*RSS,                            type,           0, "enum"
+HKR,Ndi\Params\*RSS,                            optional,       0, "0"
+HKR,Ndi\Params\*RSS\enum,                       "0",            0, %Disabled%
+HKR,Ndi\Params\*RSS\enum,                       "1",            0, %Enabled%
+
+HKR,Ndi\Params\*NumRssQueues,                   ParamDesc,      0, %NumRssQueues%
+HKR,Ndi\Params\*NumRssQueues,                   default,        0, "8"
+HKR,Ndi\Params\*NumRssQueues,                   type,           0, "int"
+HKR,Ndi\Params\*NumRssQueues,                   min,            0, "1"
+HKR,Ndi\Params\*NumRssQueues,                   max,            0, "8"
+HKR,Ndi\Params\*NumRssQueues,                   step,           0, "1"
+HKR,Ndi\Params\*NumRssQueues,                   base,           0, "10"
+
+HKR,Ndi\Params\*MaxRssProcessors,               ParamDesc,      0, %MaxRssProcessors%
+HKR,Ndi\Params\*MaxRssProcessors,               default,        0, "8"
+HKR,Ndi\Params\*MaxRssProcessors,               type,           0, "int"
+HKR,Ndi\Params\*MaxRssProcessors,               min,            0, "1"
+HKR,Ndi\Params\*MaxRssProcessors,               max,            0, "16"
+HKR,Ndi\Params\*MaxRssProcessors,               step,           0, "1"
+HKR,Ndi\Params\*MaxRssProcessors,               base,           0, "10"
+
+[MSIInterrupt.kw]
+HKR,Interrupt Management\MessageSignaledInterruptProperties, MSISupported,       0x00010001, 1
+HKR,Interrupt Management\MessageSignaledInterruptProperties, MessageNumberLimit, 0x00010001, 20
+
+[Strings]
+ProviderName            = "Community ARM64 Driver"
+StdMfg                  = "Broadcom (ARM64 Community)"
+DiskDescription         = "Broadcom NetXtreme-E BCM57414 ARM64 NetAdapterCx Driver Disk"
+BCM57414.SM             = "Broadcom NetXtreme-E BCM57414 25GbE SFP28 (Supermicro, ARM64)"
+BCM57414.GEN            = "Broadcom NetXtreme-E BCM57414 10Gb/25Gb Ethernet (ARM64)"
+BCM57412.GEN            = "Broadcom NetXtreme-E BCM57412 10Gb Ethernet (ARM64)"
+BCM57416.GEN            = "Broadcom NetXtreme-E BCM57416 10Gb Ethernet (ARM64)"
+Service.DisplayName     = "Broadcom NetXtreme-E ARM64 NetAdapterCx Driver"
+ServiceName             = "bnxtarm64"
+NetworkAddress          = "Network Address"
+IPChksumOffv4           = "IPv4 Checksum Offload"
+TCPChksumOffv4          = "TCP Checksum Offload (IPv4)"
+UDPChksumOffv4          = "UDP Checksum Offload (IPv4)"
+TCPChksumOffv6          = "TCP Checksum Offload (IPv6)"
+UDPChksumOffv6          = "UDP Checksum Offload (IPv6)"
+LSOv2Ipv4               = "Large Send Offload V2 (IPv4)"
+LSOv2Ipv6               = "Large Send Offload V2 (IPv6)"
+RscIPv4                 = "Recv Segment Coalescing (IPv4)"
+RscIPv6                 = "Recv Segment Coalescing (IPv6)"
+ReceiveSideScaling      = "Receive Side Scaling"
+NumRssQueues            = "Maximum Number of RSS Queues"
+MaxRssProcessors        = "Max Number of RSS Processors"
+Enabled                 = "Enabled"
+Disabled                = "Disabled"
+TxEnabled               = "Tx Enabled"
+RxEnabled               = "Rx Enabled"
+RxTxEnabled             = "Rx & Tx Enabled"
