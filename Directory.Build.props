@@ -16,4 +16,11 @@
           Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.arm64.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.arm64.props')" />
   <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.arm64.props"
           Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.arm64.props')" />
+
+  <PropertyGroup Condition="'$(WDK_NuGet)' == 'true'">
+    <WDKContentRoot Condition="!HasTrailingSlash('$(WDKContentRoot)')">$(WDKContentRoot)\</WDKContentRoot>
+    <WindowsSdkDir Condition="!HasTrailingSlash('$(WindowsSdkDir)')">$(WindowsSdkDir)\</WindowsSdkDir>
+    <WindowsSdkDir_10>$(WindowsSdkDir)</WindowsSdkDir_10>
+    <WDKBinRoot>$(WDKContentRoot)bin\10.0.28000.0\</WDKBinRoot>
+  </PropertyGroup>
 </Project>

@@ -2,4 +2,7 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.targets"
           Condition="Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.targets')" />
+  <PropertyGroup Condition="'$(WDK_NuGet)' == 'true'">
+    <ExecutablePath>$(WDKContentRoot)bin\10.0.28000.0\x64;$(WDKContentRoot)bin\10.0.28000.0\x86;$(WindowsSdkDir)bin\10.0.28000.0\x64;$(ExecutablePath)</ExecutablePath>
+  </PropertyGroup>
 </Project>

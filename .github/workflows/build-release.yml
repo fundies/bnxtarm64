@@ -91,7 +91,14 @@ jobs:
         run: nuget restore packages.config -PackagesDirectory packages
 
       - name: Build bnxtarm64 (Release|ARM64)
-        run: msbuild src\bnxtarm64.vcxproj /p:Configuration=Release /p:Platform=ARM64 /t:Rebuild /m /v:m
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wdkBin = (Resolve-Path 'packages\Microsoft.Windows.WDK.ARM64.10.0.28000.3231\c\bin\10.0.28000.0').Path
+          $sdkBin = (Resolve-Path 'packages\Microsoft.Windows.SDK.CPP.10.0.28000.3231\c\bin\10.0.28000.0').Path
+          $env:PATH = "$wdkBin\x64;$wdkBin\x86;$sdkBin\x64;$env:PATH"
+          msbuild src\bnxtarm64.vcxproj /p:Configuration=Release /p:Platform=ARM64 /t:Rebuild /m /v:m
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild failed ($LASTEXITCODE)" }
 
       - name: Microsoft Driver Compliance Gate (InfVerif /v /u, /v /w + ApiValidator)
         shell: pwsh
