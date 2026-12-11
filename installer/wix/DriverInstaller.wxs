@@ -54,8 +54,8 @@
                  Sequence="execute" />
 
     <CustomAction Id="InstallDriverAction"
-                  BinaryRef="Wix4UtilCA_ARM64"
-                  DllEntry="WixQuietExec64"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+                  DllEntry="WixQuietExec"
                   Execute="deferred"
                   Impersonate="no"
                   Return="check" />
@@ -66,8 +66,8 @@
                  Sequence="execute" />
 
     <CustomAction Id="UninstallDriverAction"
-                  BinaryRef="Wix4UtilCA_ARM64"
-                  DllEntry="WixQuietExec64"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+                  DllEntry="WixQuietExec"
                   Execute="deferred"
                   Impersonate="no"
                   Return="ignore" />
