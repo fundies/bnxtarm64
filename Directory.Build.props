@@ -18,6 +18,7 @@
           Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.arm64.props')" />
 
   <PropertyGroup Condition="'$(WDK_NuGet)' == 'true'">
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
     <WDKContentRoot Condition="!HasTrailingSlash('$(WDKContentRoot)')">$(WDKContentRoot)\</WDKContentRoot>
     <WindowsSdkDir Condition="!HasTrailingSlash('$(WindowsSdkDir)')">$(WindowsSdkDir)\</WindowsSdkDir>
     <WindowsSdkDir_10>$(WindowsSdkDir)</WindowsSdkDir_10>
