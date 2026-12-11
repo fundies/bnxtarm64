@@ -85,7 +85,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: packages
-          key: wdk-arm64-26100-${{ hashFiles('packages.config') }}
+          key: wdk-arm64-28000-${{ hashFiles('packages.config') }}
 
       - name: Restore official Microsoft WDK & SDK NuGet packages
         run: nuget restore packages.config -PackagesDirectory packages

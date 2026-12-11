@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.targets"
-          Condition="Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.targets')" />
+  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.targets"
+          Condition="Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.targets')" />
 </Project>

@@ -10,10 +10,10 @@
     <NuGetPackagesRoot>$(MSBuildThisFileDirectory)packages</NuGetPackagesRoot>
   </PropertyGroup>
 
-  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.props"
-          Condition="Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.props')" />
-  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.arm64.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.arm64.props"
-          Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.arm64.10.0.26100.7705\build\native\Microsoft.Windows.SDK.cpp.arm64.props')" />
-  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.26100.6584\build\native\Microsoft.Windows.WDK.arm64.props"
-          Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.26100.6584\build\native\Microsoft.Windows.WDK.arm64.props')" />
+  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.props"
+          Condition="Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.props')" />
+  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.arm64.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.arm64.props"
+          Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.SDK.CPP.arm64.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.arm64.props')" />
+  <Import Project="$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.arm64.props"
+          Condition="'$(Platform)' == 'ARM64' and Exists('$(NuGetPackagesRoot)\Microsoft.Windows.WDK.ARM64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.arm64.props')" />
 </Project>
